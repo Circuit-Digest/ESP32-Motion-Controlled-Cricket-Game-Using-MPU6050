@@ -1,0 +1,15 @@
+BAT SENSOR - PARTS LIST
+1 x ESP32 DevKit V1 (ESP32-WROOM-32, 30-pin)
+1 x GY-521 module (MPU-6050 accelerometer + gyroscope)
+4 x female-to-female jumper wires, 15-20 cm (red, black, blue, yellow)
+1 x USB data cable for the ESP32 (micro-USB or USB-C, to match your board)
+1 x small USB power bank (2,500-5,000 mAh)
+Double-sided foam tape, electrical tape, 1 velcro strap
+Optional: soldering iron + solder (to fit the GY-521 pin header)
+
+WIRING (4 wires)
+ESP32 3V3     -> GY-521 VCC
+ESP32 GND     -> GY-521 GND
+ESP32 GPIO 18 -> GY-521 SDA
+ESP32 GPIO 19 -> GY-521 SCL
+Leave XDA, XCL, AD0, INT unconnected.
