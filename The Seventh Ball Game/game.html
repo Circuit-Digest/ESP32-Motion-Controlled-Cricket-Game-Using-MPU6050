@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Seventh Ball</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-family: Inter, system-ui, sans-serif; color: #F2F4F8; }
+  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: #07060F; }
+  canvas { position: absolute; left: 0; top: 0; }
+  .os { font-family: Oswald, Impact, 'Arial Narrow', sans-serif; }
+  .lbl { font-size: 13px; letter-spacing: 0.18em; color: #DDE3F0; font-weight: 700; }
+  .panel { background: rgba(5, 8, 16, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); }
+  .hidden { display: none !important; }
+  button { font-family: Oswald, Impact, sans-serif; letter-spacing: 0.14em; cursor: pointer; }
+  .btn { height: 50px; padding: 0 30px; background: #F5C542; color: #111318; border: 0; font-size: 17px; font-weight: 600; }
+  .btn2 { height: 50px; padding: 0 24px; background: transparent; color: #F2F4F8; border: 1px solid rgba(255,255,255,0.4); font-size: 15px; }
+  .btn:hover { background: #FFD86B; } .btn2:hover { border-color: #fff; }
+
+  /* cinematic bars + story cards */
+  .bar { position: absolute; left: 0; width: 1280px; height: 0; background: #000; transition: height 0.9s cubic-bezier(.7,0,.2,1); z-index: 5; }
+  #barTop { top: 0; } #barBot { bottom: 0; }
+  .cine .bar { height: 86px; }
+  /* comic-book captions: halftone panels, hard black borders, offset shadows */
+  .ht { background-image: radial-gradient(rgba(0,0,0,0.2) 1.3px, transparent 1.7px); background-size: 7px 7px; }
+  #card { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%) scale(0.92); display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.35s, transform 0.35s cubic-bezier(.2,1.6,.4,1); will-change: opacity, transform; }
+  @keyframes drift { from { margin-left: -6px; } to { margin-left: 6px; } }
+  #card.show { opacity: 1; transform: translateY(-50%) scale(1); animation: drift 6s ease-in-out infinite alternate; }
+  #card.low { top: 44%; left: auto; right: 48px; align-items: flex-end; transform: none; }
+  #card.low.show { transform: none; }
+  #card.low #cardMain { font-size: 46px; }
+  #card.foot { top: auto; bottom: 64px; transform: none; }
+  #card.foot.show { transform: none; }
+  #card.foot #cardMain { font-size: 44px; }
+  #cardMain, #cardSub { display: inline-block; text-transform: uppercase; transform: skew(-8deg); border: 4px solid #000; }
+  #cardMain:empty, #cardSub:empty { display: none; }
+  #cardMain { font-family: Oswald, Impact, sans-serif; font-weight: 700; font-size: 58px; letter-spacing: 0.06em; padding: 6px 30px 10px; color: #0B0B0E; background-color: #F2F4F8; box-shadow: 10px 10px 0 #000; }
+  #cardSub { font-family: Oswald, Impact, sans-serif; font-weight: 500; font-size: 22px; letter-spacing: 0.1em; padding: 8px 18px; color: #FFFFFF; background-color: #0B0B0E; border-color: #F2F4F8; box-shadow: 6px 6px 0 #000; }
+  #card.red #cardMain { background-color: #D11E36; color: #FFFFFF; }
+  #card.gold #cardMain { background-color: #F5C542; color: #0B0B0E; }
+  /* fixed comic captions over moving panels */
+  #caps { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transform: scale(1.02); transition: opacity 0.4s, transform 0.4s; }
+  #caps.show { opacity: 1; transform: none; }
+  .capcol { position: absolute; display: flex; flex-direction: column; gap: 12px; max-width: 900px; }
+  #cap_tl { left: 44px; top: 40px; align-items: flex-start; }
+  #cap_tr { right: 44px; top: 40px; align-items: flex-end; }
+  #cap_bl { left: 44px; bottom: 44px; align-items: flex-start; }
+  .cap { font-family: Oswald, Impact, sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; font-size: 24px; padding: 8px 18px 10px; border: 3px solid #000; box-shadow: 7px 7px 0 #000; transform: skew(-8deg); background-image: radial-gradient(rgba(0,0,0,0.16) 1.2px, transparent 1.6px); background-size: 7px 7px; }
+  .cap.white { background-color: #F2F4F8; color: #0B0B0E; }
+  .cap.black { background-color: #0B0B0E; color: #FFFFFF; border-color: #F2F4F8; background-image: none; font-weight: 500; font-size: 20px; }
+  .cap.red { background-color: #D11E36; color: #FFFFFF; }
+  .cap.gold { background-color: #F5C542; color: #0B0B0E; font-size: 26px; }
+  #black { position: absolute; inset: 0; background: #000; z-index: 4; opacity: 0; pointer-events: none; transition: opacity 1.2s; }
+  #black.on { opacity: 1; }
+  #flash { position: absolute; inset: 0; background: #fff; z-index: 4; opacity: 0; pointer-events: none; }
+
+  /* HUD */
+  #hud { z-index: 3; }
+  #hud .score { position: absolute; left: 32px; top: 28px; display: flex; }
+  #hud .score > div { padding: 12px 18px; display: flex; flex-direction: column; gap: 2px; }
+  #hud .big { font-size: 34px; font-weight: 600; line-height: 1; }
+  #pips { position: absolute; right: 32px; top: 28px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .pipRow { display: flex; gap: 8px; }
+  .pip { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Oswald, Impact, sans-serif; font-weight: 600; font-size: 20px; box-sizing: border-box; border: 2px solid rgba(255,255,255,0.4); color: #A9B4CC; background: rgba(5,8,16,0.7); }
+  .pip.r6 { background: #F5C542; border-color: #F5C542; color: #111318; }
+  .pip.r4 { background: #F2F4F8; border-color: #F2F4F8; color: #111318; }
+  .pip.rW { background: #C81E2A; border-color: #C81E2A; color: #fff; }
+  .pip.rn { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.4); color: #F2F4F8; }
+  .pip.cur { border: 2px solid #F5C542; }
+  .pip.seventh { border-style: dashed; border-color: #FF4D63; }
+  .tro.name .seven { width: 26px; height: 30px; display: flex; align-items: center; justify-content: center; font-family: Oswald, Impact, sans-serif; font-weight: 700; font-size: 24px; color: #C9D1E2; }
+  .tro.name.safe .seven { color: #F5C542; text-shadow: 0 0 6px #F5C542; }
+  .tro.name.lost .seven { color: #FF2E4D; text-decoration: line-through; }
+  #skipHint { position: absolute; right: 32px; bottom: 100px; z-index: 8; }
+  #modeTag { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); padding: 6px 12px; }
+  #legacy { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); display: flex; gap: 14px; padding: 10px 16px; }
+  .grp { display: flex; gap: 6px; padding: 0 4px 4px; border-bottom: 2px solid transparent; transition: border-color 0.3s; }
+  .grp.now { border-bottom-color: #F5C542; }
+  .tro { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 40px; transition: opacity 0.6s, transform 0.6s; }
+  .tro svg { width: 26px; height: 30px; }
+  .tro .yr { font-family: Oswald, Impact, sans-serif; font-size: 15px; font-weight: 600; color: #F2F4F8; }
+  .tro .cup { fill: #C9D1E2; stroke: #05070d; stroke-width: 1.2; }
+  .tro.hide { opacity: 0; transform: translateY(8px); }
+  .tro.safe svg { filter: drop-shadow(0 0 4px #F5C542); }
+  .tro.safe .cup { fill: #F5C542; }
+  .tro.lost { opacity: 0.6; transform: translateY(3px); }
+  .tro.lost .cup { fill: #5A0A14; stroke: #FF2E4D; }
+  .tro.lost .crack { display: block; }
+  .crack { display: none; }
+  #status, #hint { background: rgba(5, 8, 16, 0.72); padding: 8px 12px; z-index: 3; }
+  #status { position: absolute; left: 32px; bottom: 26px; display: flex; align-items: center; gap: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #C81E2A; }
+  .dot.on { background: #3DDC84; }
+  #hint { position: absolute; right: 32px; bottom: 26px; }
+  .playing #status, .playing #hint { display: none; }
+
+  /* result */
+  #result { position: absolute; left: 92px; top: 170px; display: flex; flex-direction: column; gap: 8px; z-index: 3; animation: drift 4s ease-in-out infinite alternate; }
+  #rNum { font-size: 210px; font-weight: 700; line-height: 0.82; -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 10px 10px 0 #000; }
+  #rRow { display: flex; align-items: center; gap: 14px; margin-top: 8px; padding-bottom: 6px; }
+  #rLabel { font-size: 30px; letter-spacing: 0.3em; font-weight: 700; padding: 4px 14px; background: #F2F4F8; color: #0B0B0E; border: 3px solid #000; box-shadow: 6px 6px 0 #000; transform: skew(-8deg); }
+  #rSub { font-size: 16px; letter-spacing: 0.12em; color: #FFFFFF; font-weight: 700; background: #0B0B0E; padding: 6px 10px; }
+  #rWhy { font-size: 19px; font-family: Oswald, Impact, sans-serif; letter-spacing: 0.06em; color: #FFFFFF; background: #0B0B0E; padding: 6px 12px; width: max-content; border-left: 4px solid #F5C542; }
+  #rWhy:empty { display: none; }
+
+  /* cinematic title */
+  #title .tcol { position: absolute; left: 72px; bottom: 104px; display: flex; flex-direction: column; gap: 16px; }
+  #title .over { font-family: Oswald, Impact, sans-serif; font-size: 14px; letter-spacing: 0.5em; color: #9FD8C6; }
+  #title .ttl { margin: 0; font-family: Oswald, Impact, sans-serif; font-weight: 500; font-size: 92px; line-height: 0.95; letter-spacing: 0.12em; color: #F2F4F8; text-shadow: 0 0 40px rgba(160,255,228,0.25), 0 6px 30px rgba(0,0,0,0.8); }
+  #title .rule { width: 120px; height: 2px; background: linear-gradient(90deg, #F5C542, rgba(245,197,66,0)); }
+  #title .tag { font-family: Oswald, Impact, sans-serif; font-size: 15px; letter-spacing: 0.32em; color: #AEB7C8; text-transform: uppercase; }
+  #title .tbtns { display: flex; gap: 14px; margin-top: 14px; }
+  .tbtn { height: 52px; padding: 0 34px; background: transparent; color: #F2F4F8; border: 1px solid rgba(242,244,248,0.45); font-size: 16px; letter-spacing: 0.3em; transition: background 0.2s, color 0.2s; }
+  .tbtn.main { background: #F2F4F8; color: #0B0B0E; border-color: #F2F4F8; }
+  .tbtn:hover { background: #F5C542; color: #0B0B0E; border-color: #F5C542; }
+  #title .tset { position: absolute; left: 72px; bottom: 44px; display: flex; gap: 18px; align-items: center; opacity: 0.75; }
+  .seg.mini button { height: 32px; width: 84px; font-size: 12px; }
+  .link { background: none; border: 0; color: #C9D1E2; font-size: 12px; letter-spacing: 0.2em; text-decoration: underline; padding: 0; }
+  #soundHint { font-size: 11px; letter-spacing: 0.28em; color: #F5C542; animation: pulseHint 1.6s ease-in-out infinite; transition: opacity 0.6s; }
+  #soundHint.gone { opacity: 0; pointer-events: none; }
+  @keyframes pulseHint { 50% { opacity: 0.45; } }
+  #libText { font-size: 12px; letter-spacing: 0.04em; color: #8A94AA; font-weight: 500; }
+  /* anomaly log */
+  #log { position: absolute; left: 150px; top: 170px; width: 980px; z-index: 6; font-family: "Courier New", Consolas, monospace; font-size: 21px; line-height: 1.75; color: #9FFFE0; text-shadow: 0 0 8px rgba(159,255,224,0.6); }
+  #log .h { color: #E6FFF4; letter-spacing: 0.08em; margin-bottom: 10px; border-bottom: 1px solid rgba(159,255,224,0.4); padding-bottom: 8px; }
+  #log .w { color: #F5C542; text-shadow: 0 0 8px rgba(245,197,66,0.6); }
+  #log .q { font-family: Oswald, Impact, sans-serif; font-size: 30px; color: #FFFFFF; letter-spacing: 0.04em; text-shadow: none; }
+  #log .ll { transition: opacity 0.25s; }
+  #log .ll.glitch { position: relative; animation: glitch 0.32s steps(2) infinite; text-shadow: -3px 0 rgba(255,40,60,0.85), 3px 0 rgba(60,220,255,0.85); }
+  @keyframes glitch {
+    0% { transform: translate(0,0) skewX(0); clip-path: inset(0 0 0 0); opacity: 1; }
+    20% { transform: translate(-6px,1px) skewX(-8deg); clip-path: inset(10% 0 55% 0); }
+    40% { transform: translate(5px,-1px); clip-path: inset(50% 0 10% 0); opacity: 0.7; }
+    60% { transform: translate(-2px,0) skewX(6deg); clip-path: inset(0 0 0 0); opacity: 1; }
+    80% { transform: translate(8px,2px); clip-path: inset(30% 0 30% 0); opacity: 0.85; }
+    100% { transform: translate(0,0); clip-path: inset(0 0 0 0); }
+  }
+  #log.final .ll:not(.q) { opacity: 0 !important; animation: none !important; }
+  #log.final { top: 0; left: 0; width: 1280px; height: 720px; display: flex; align-items: center; justify-content: center; }
+  #log.final .ll:not(.q) { position: absolute; }
+  #log.final .q { font-size: 40px; letter-spacing: 0.04em; text-align: center; white-space: nowrap; text-shadow: 0 0 24px rgba(255,255,255,0.35); }
+  /* screens */
+  .screen { position: absolute; inset: 0; z-index: 7; }
+  #title .col { position: absolute; left: 80px; top: 48px; display: flex; flex-direction: column; gap: 14px; width: 720px; }
+  #title h1 { margin: 0; font-size: 96px; white-space: nowrap; line-height: 0.9; font-weight: 700; text-transform: uppercase; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 9px 9px 0 #000; }
+  .seg { display: flex; border: 1px solid rgba(255,255,255,0.28); width: max-content; }
+  .seg button { height: 44px; width: 110px; background: transparent; color: #C9D1E2; border: 0; font-size: 15px; }
+  .seg button.on { background: #F2F4F8; color: #111318; font-weight: 600; }
+  #summary { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: rgba(5, 10, 24, 0.62); }
+  #sumPips { display: flex; gap: 26px; }
+  #sumPips .pip { width: 60px; height: 60px; font-size: 28px; }
+
+  /* debug */
+  #debug { position: absolute; right: 24px; top: 96px; width: 330px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; z-index: 8; }
+  .barRow { display: grid; grid-template-columns: 22px 1fr 60px; align-items: center; gap: 8px; }
+  .track { position: relative; height: 8px; background: rgba(255,255,255,0.08); }
+  .track i { position: absolute; top: 0; height: 8px; }
+  .track b { position: absolute; left: 50%; top: -3px; width: 1px; height: 14px; background: rgba(255,255,255,0.3); }
+  #debug table { width: 100%; border-collapse: collapse; }
+  #debug td { padding: 3px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  #debug td:last-child { text-align: right; font-family: Oswald, Impact, sans-serif; font-size: 14px; }
+  #debug input[type=range] { width: 100%; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="flash"></div>
+  <div id="black"></div>
+  <div class="bar" id="barTop"></div><div class="bar" id="barBot"></div>
+  <div id="card"><div id="cardMain" class="ht"></div><div id="cardSub"></div></div>
+  <div id="caps"><div class="capcol" id="cap_tl"></div><div class="capcol" id="cap_tr"></div><div class="capcol" id="cap_bl"></div></div>
+
+  <!-- in-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="score panel">
+      <div style="border-right: 1px solid rgba(255,255,255,0.14)">
+        <div class="lbl">SIXES</div>
+        <div class="big os"><span id="hSix" style="color: #F5C542">0</span><span style="font-size: 18px; color: #A9B4CC"> / 7</span></div>
+      </div>
+      <div>
+        <div class="lbl">LEGACY</div>
+        <div class="big os"><span id="hSafe">0</span><span style="font-size: 18px; color: #A9B4CC"> / 10 SAFE</span></div>
+      </div>
+    </div>
+    <div id="modeTag" class="lbl panel">HARD · CANON</div>
+    <div id="pips"><div class="lbl" id="hBall">BALL 1 OF 6</div><div class="pipRow" id="pipRow"></div></div>
+    <div id="legacy" class="panel"></div>
+  </div>
+
+  <div id="status" class="lbl"><div class="dot" id="sDot"></div><div id="sText">BAT NOT CONNECTED</div><div style="width:1px;height:12px;background:rgba(255,255,255,0.25)"></div><div id="sDiff">HARD</div></div>
+  <div id="skipHint" class="lbl panel hidden" style="padding: 8px 12px">SPACE TO SKIP</div>
+  <div id="hint" class="lbl">D DEBUG · M MUSIC · ESC MENU</div>
+
+  <!-- result text -->
+  <div id="result" class="hidden">
+    <div id="rNum" class="os">6</div>
+    <div id="rRow"><div id="rLabel" class="os ht">SIX</div><div id="rSub"></div></div>
+    <div id="rWhy"></div>
+  </div>
+
+  <!-- title: one figure, one title, two buttons -->
+  <div id="title" class="screen">
+    <div class="tcol">
+      <div class="tag">Seven balls. One night. Nobody saw it.</div>
+      <div class="tbtns">
+        <button class="tbtn main" id="bStart">PLAY</button>
+        <button class="tbtn" id="bPractice">PRACTICE</button>
+      </div>
+    </div>
+    <div class="tset lbl">
+      <div class="seg mini" id="diffSeg"><button data-d="easy">EASY</button><button data-d="medium">MEDIUM</button><button data-d="hard">HARD</button></div>
+      <button class="link" id="bLoad">LOAD SWINGS</button><span id="libText"></span>
+      <button class="link" id="bHand">RIGHT-HANDED</button>
+      <button class="link" id="bQual">QUALITY · AUTO</button>
+      <span id="soundHint">🔊 CLICK ANYWHERE FOR SOUND</span>
+    </div>
+    <canvas id="titleBolt" width="10" height="10" class="hidden"></canvas>
+    <input type="file" id="fileIn" webkitdirectory directory multiple class="hidden">
+  </div>
+
+  <!-- the anomaly log -->
+  <div id="log" class="hidden"></div>
+
+  <!-- summary -->
+  <div id="summary" class="screen hidden">
+    <div class="lbl" style="font-size: 12px; letter-spacing: 0.32em">17 NOVEMBER 2026</div>
+    <div class="os" style="font-size: 92px; font-weight: 700; line-height: 0.9"><span id="sumSix" style="color: #F5C542">0</span> <span style="color: #A9B4CC; font-weight: 500; font-size: 44px">/ 7 SIXES</span></div>
+    <div id="sumLine" style="font-size: 15px; color: #C9D1E2; letter-spacing: 0.12em"></div>
+    <div id="sumPips"></div>
+    <div id="sumLegacy" class="panel" style="display: flex; gap: 14px; padding: 10px 16px"></div>
+    <div style="display: flex; gap: 12px; margin-top: 6px">
+      <button class="btn" id="bAgain">FACE IT AGAIN</button>
+      <button class="btn2" id="bMenu">MENU</button>
+    </div>
+  </div>
+
+  <!-- debug -->
+  <div id="debug" class="panel hidden">
+    <div style="display: flex; justify-content: space-between"><div class="lbl">LIVE GYRO °/S</div><div class="lbl" id="dHz">0 HZ</div></div>
+    <div class="barRow"><div class="os" style="color:#FF6B5E">X</div><div class="track"><b></b><i id="bx" style="background:#FF6B5E"></i></div><div class="os" id="vx" style="text-align:right">0</div></div>
+    <div class="barRow"><div class="os" style="color:#3DDC84">Y</div><div class="track"><b></b><i id="by" style="background:#3DDC84"></i></div><div class="os" id="vy" style="text-align:right">0</div></div>
+    <div class="barRow"><div class="os" style="color:#5AA9FF">Z</div><div class="track"><b></b><i id="bz" style="background:#5AA9FF"></i></div><div class="os" id="vz" style="text-align:right">0</div></div>
+    <div class="barRow"><div class="os">G</div><div class="track"><i id="bg" style="background:#F2F4F8;left:0"></i></div><div class="os" id="vg" style="text-align:right">0</div></div>
+    <div class="lbl" style="margin-top: 6px">LAST SWING</div>
+    <table>
+      <tr><td>Match score</td><td id="dScore">–</td></tr>
+      <tr><td>Pattern / spin / radius</td><td id="dParts">–</td></tr>
+      <tr><td>Total spin</td><td id="dSpin">–</td></tr>
+      <tr><td>Circle radius</td><td id="dRad">–</td></tr>
+      <tr><td>Timing (+ = late)</td><td id="dTime">–</td></tr>
+      <tr><td>Verdict</td><td id="dVerdict">–</td></tr>
+    </table>
+    <div class="lbl" style="margin-top: 6px">TIMING OFFSET <span id="offVal">0</span> MS</div>
+    <input type="range" id="offset" min="-300" max="300" step="10" value="0">
+    <label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" id="mirror"> Mirror the on-screen bat (if it swings the wrong way)</label>
+    <div id="dLib" style="color: #7F8AA3"></div>
+    <div style="color: #7F8AA3">Test keys during a ball: 6 4 2 1 0 W, or H for a recorded helicopter.</div>
+  </div>
+</div>
+
+<script src="js/art.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/sounds2.js"></script>
+<script src="js/sensor.js"></script>
+<script src="js/detector.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

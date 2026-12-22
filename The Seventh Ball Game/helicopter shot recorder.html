@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Swing Lab · The Seventh Ball</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07060F;--panel:#0D1120;--panel2:#121831;--line:rgba(242,244,248,.12);--tx:#F2F4F8;--dim:#8A94AA;--gold:#F5C542;--red:#D11E36;--teal:#9FFFE0;--ink:#05070d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--tx);font:14px/1.45 Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ background:radial-gradient(ellipse at 70% -10%,rgba(159,255,224,.10),transparent 55%),radial-gradient(ellipse at 10% 110%,rgba(245,197,66,.07),transparent 50%),var(--bg)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.06;
+ background-image:radial-gradient(#fff 1px,transparent 1.2px);background-size:6px 6px}
+header{position:relative;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;gap:6px;margin-right:14px}
+h1{margin:0;display:inline-block;transform:skew(-8deg);font:700 26px/1 Oswald,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+ color:var(--ink);background:var(--gold);padding:6px 18px 8px;border:3px solid #000;box-shadow:7px 7px 0 #000}
+.sub{font:500 11px Oswald,sans-serif;letter-spacing:.45em;color:var(--teal);opacity:.85}
+button,select{font:500 13px Oswald,sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:8px 14px;background:transparent;color:var(--tx);
+ border:1px solid rgba(242,244,248,.35);border-radius:0;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+select{letter-spacing:.06em;background:var(--panel)}
+button:hover{background:var(--gold);color:var(--ink);border-color:var(--gold)} button:disabled{opacity:.3;cursor:default;background:transparent;color:var(--tx)}
+#start{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700;padding:8px 22px}
+#start:disabled{background:transparent;color:var(--tx)}
+#stop{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+#stop:disabled{background:transparent;border-color:rgba(242,244,248,.35)}
+#st{font:600 12px Oswald,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:5px 10px 5px 22px;position:relative;border:1px solid var(--line)}
+#st:before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+#st.ok{color:var(--teal)} #st.bad{color:#FF4D63}
+#live{height:6px;background:var(--panel2);width:200px;border:1px solid var(--line)}
+#liveb{height:100%;width:0;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+#msg{margin:16px 22px;display:inline-block;transform:skew(-6deg);background:#0B0B0E;color:#fff;border:2px solid var(--tx);border-left:6px solid var(--gold);
+ box-shadow:6px 6px 0 #000;padding:8px 16px;font:500 15px Oswald,sans-serif;letter-spacing:.06em;min-height:20px;max-width:calc(100% - 44px)}
+main{display:grid;grid-template-columns:350px 1fr;gap:18px;padding:0 22px 26px}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+#list{max-height:76vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line)}
+#list::-webkit-scrollbar{width:8px}#list::-webkit-scrollbar-thumb{background:#2a3150}
+.row{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+.row:hover{background:var(--panel2)}
+.row.sel{background:linear-gradient(90deg,rgba(245,197,66,.16),transparent);box-shadow:inset 4px 0 var(--gold)}
+.row canvas{background:var(--ink);border:1px solid var(--line);flex:none}
+.row .n{font:700 19px Oswald,sans-serif;letter-spacing:.04em;color:var(--gold)}
+.row small{color:var(--dim);display:block;font-size:12px;margin-top:2px}
+.row select{padding:3px 6px;font-size:11px}.row button{padding:3px 9px;letter-spacing:0}
+#view{background:radial-gradient(ellipse at center,#0E1428 0%,#05070d 75%);border:1px solid var(--line);width:100%;height:auto;touch-action:none;cursor:grab;
+ box-shadow:inset 0 0 80px rgba(0,0,0,.6)}
+#title{display:inline-block;transform:skew(-8deg);margin:0 0 10px;font:700 22px Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+ background:#F2F4F8;color:var(--ink);border:3px solid #000;box-shadow:6px 6px 0 #000;padding:4px 16px 6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0;color:var(--dim);font-size:13px}
+.bar label{font:500 12px Oswald,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--tx)}
+#feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+#feat div{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);padding:10px 12px}
+#feat b{display:block;font:700 26px Oswald,sans-serif;color:var(--tx);letter-spacing:.02em}
+#feat span{color:var(--dim);font:500 11px Oswald,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+p.bar{border-left:2px solid var(--teal);padding-left:12px;max-width:820px}
+</style></head><body>
+<header>
+ <div class="brand"><h1>Swing Lab</h1><span class="sub">THE SEVENTH BALL · RECORDER</span></div><span id="st" class="bad">Connecting...</span>
+ <select id="label"></select>
+ <select id="delay"><option value="0">no delay</option><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+ <button id="start">START</button><button id="stop" disabled>STOP</button>
+ <button id="load">Load JSON</button><input type="file" id="file" accept=".json" hidden>
+ <button id="dl">Download JSON</button><button id="clr">Clear all</button>
+ <div id="live"><div id="liveb"></div></div>
+</header>
+<div id="msg">Load your swings.json, or press START and go swing. Click any numbered swing to see its 3D spin path.</div>
+<main>
+ <div><div id="list"></div></div>
+ <div>
+  <div id="title">No swing selected</div>
+  <canvas id="view" width="900" height="560"></canvas>
+  <div class="bar">
+   Trace sensor axis:
+   <select id="axis"><option value="0">X</option><option value="1" selected>Y</option><option value="2">Z</option></select>
+   <label><input type="checkbox" id="spin" checked> auto-spin</label>
+   <button id="replay">Replay slow-mo</button>
+   <span>Drag to rotate, scroll to zoom. Teal = slow, gold, then red = fast. Teal dot = start.</span>
+  </div>
+  <div id="feat"></div>
+  <p class="bar">Radius = how big a circle the sensor travels at the fastest moment. Small (about 10-15 cm) means wrist rotation. Large means an arm or body swing.</p>
+ </div>
+</main>
+<script>
+const WS_URL="ws://192.168.4.1:81", KEY="bat_swings_v2";
+const START=250, END=120, HOLD=300, PRE=300, MINMS=150, MINPEAK=300;
+const LABELS=["helicopter","straight_drive","pull","defence","random_wave"];
+const $=id=>document.getElementById(id);
+let swings=[], nextId=1, cur=null, mode="idle", ring=[], inSwing=false, swing=[], calm=null;
+let sessionN=0, ignored=0, endAt=0, cdTimer=null, audio=null, replayT0=null;
+let yaw=0.6, pitch=0.5, zoom=1, drag=null;
+$("label").innerHTML=LABELS.map(l=>`<option>${l}</option>`).join("");
+
+/* ---------- math ---------- */
+const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+ a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+function qrot(q,v){const w=q[0],x=q[1],y=q[2],z=q[3];
+ const tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);
+ return [v[0]+w*tx+(y*tz-z*ty),v[1]+w*ty+(z*tx-x*tz),v[2]+w*tz+(x*ty-y*tx)];}
+function pathOf(s,k){ // where the chosen sensor axis points, over time (3D)
+ if(s._c[k])return s._c[k];
+ const v=[[1,0,0],[0,1,0],[0,0,1]][k], D=s.data, P=[], S=[]; let q=[1,0,0,0];
+ for(let i=0;i<D.length;i++){
+  const d=D[i];
+  if(i){const dt=(d.t-D[i-1].t)/1000, r=Math.PI/180, rx=d.gx*r*dt, ry=d.gy*r*dt, rz=d.gz*r*dt;
+   const th=Math.hypot(rx,ry,rz);
+   if(th>1e-9){const h=th/2, sn=Math.sin(h)/th; q=qmul(q,[Math.cos(h),rx*sn,ry*sn,rz*sn]);}}
+  P.push(qrot(q,v)); S.push(Math.hypot(d.gx,d.gy,d.gz));
+ }
+ return s._c[k]={P,S};
+}
+function feats(D){
+ let travel=0, pk=0, pg=0; const W=[], A=[];
+ D.forEach((s,i)=>{const w=Math.hypot(s.gx,s.gy,s.gz), a=Math.hypot(s.ax,s.ay,s.az);
+  if(i)travel+=w*(s.t-D[i-1].t)/1000; W.push(w); A.push(a); pk=Math.max(pk,w); pg=Math.max(pg,a);});
+ const top=W.map((_,i)=>i).sort((a,b)=>W[b]-W[a]).slice(0,8);
+ const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1];};
+ const wp=med(top.map(i=>W[i]))*Math.PI/180, ap=med(top.map(i=>A[i]));
+ const r=pk>400?Math.max(ap-1,0)*9.81/(wp*wp)*100:null;
+ return {duration_ms:D[D.length-1].t, peak_gyro:Math.round(pk), spin_deg:Math.round(travel),
+  peak_g:+pg.toFixed(1), radius_cm:r==null?null:Math.round(r)};
+}
+const prep=s=>{s._c={}; s.features=feats(s.data);};
+
+/* ---------- storage ---------- */
+try{const raw=localStorage.getItem(KEY)||localStorage.getItem("bat_swings_v1"); if(raw)swings=JSON.parse(raw);}catch(e){}
+swings.forEach(prep);
+nextId=swings.reduce((m,s)=>Math.max(m,s.id),0)+1;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(swings,(k,v)=>k==="_c"?undefined:v));}
+ catch(e){$("msg").textContent="Autosave failed (storage full). Download JSON now.";}}
+
+/* ---------- 3D drawing ---------- */
+function draw3D(c,P,S,n,yw,pt,zf,thumb){
+ const x=c.getContext("2d"), W=c.width, H=c.height, R=Math.min(W,H)*0.36*zf;
+ x.clearRect(0,0,W,H);
+ const cy=Math.cos(yw), sy=Math.sin(yw), cp=Math.cos(pt), sp=Math.sin(pt);
+ const pr=p=>{const X=p[0]*cy-p[1]*sy, Y=p[0]*sy+p[1]*cy, Z=p[2];
+  const Y2=Y*cp-Z*sp, Z2=Y*sp+Z*cp, f=1/(1-Z2*0.22);
+  return [W/2+X*R*f, H/2-Y2*R*f, Z2];};
+ x.lineWidth=1;
+ const ring=(f)=>{x.beginPath();for(let i=0;i<=64;i++){const a=i/64*6.2832,p=pr(f(Math.cos(a),Math.sin(a)));i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);}x.stroke();};
+ x.strokeStyle="#1C2440"; ring((c,s)=>[c,s,0]); ring((c,s)=>[c,0,s]); ring((c,s)=>[0,c,s]);
+ if(!thumb){
+  [["X",[1,0,0],"#FF4D63"],["Y",[0,1,0],"#9FFFE0"],["Z",[0,0,1],"#6F86D6"]].forEach(([l,v,col])=>{
+   const o=pr([0,0,0]), e=pr(v); x.strokeStyle=col; x.beginPath(); x.moveTo(o[0],o[1]); x.lineTo(e[0],e[1]); x.stroke();
+   x.fillStyle=col; x.font="600 13px Oswald"; x.fillText(l,e[0]+4,e[1]-4);});
+ }
+ x.lineCap="round"; x.lineWidth=thumb?1.6:3.5;
+ for(let i=1;i<=n;i++){const a=pr(P[i-1]), b=pr(P[i]), f=Math.min(S[i]/1500,1);
+  x.strokeStyle=`hsla(${165-165*f},95%,60%,${0.3+0.7*(b[2]+1)/2})`;
+  x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke();}
+ const dot=(p,col,r)=>{const q=pr(p); x.fillStyle=col; x.beginPath(); x.arc(q[0],q[1],r,0,6.2832); x.fill();};
+ dot(P[0],"#9FFFE0",thumb?2.5:6);
+ if(n>0)dot(P[n],n>=P.length-1?"#FF4D63":"#fff",thumb?2.5:6);
+}
+function frame(){
+ const v=$("view");
+ if(!drag&&$("spin").checked)yaw+=0.008;
+ if(cur){
+  const {P,S}=pathOf(cur,+$("axis").value); let n=P.length-1;
+  if(replayT0!=null){
+   const el=(performance.now()-replayT0)*0.5, D=cur.data; let i=0;
+   while(i<D.length-1&&D[i].t<el)i++; n=i;
+   if(el>D[D.length-1].t+700)replayT0=null;
+  }
+  draw3D(v,P,S,n,yaw,pitch,zoom,false);
+ } else {
+  const x=v.getContext("2d"); x.clearRect(0,0,v.width,v.height);
+  x.fillStyle="#8A94AA"; x.font="500 20px Oswald"; x.textAlign="center";
+  x.fillText("PICK A SWING FROM THE LIST",v.width/2,v.height/2); x.textAlign="left";
+ }
+ requestAnimationFrame(frame);
+}
+const vc=$("view");
+vc.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};vc.setPointerCapture(e.pointerId);vc.style.cursor="grabbing";};
+vc.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*0.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag.y)*0.01));drag={x:e.clientX,y:e.clientY};};
+vc.onpointerup=()=>{drag=null;vc.style.cursor="grab";};
+vc.onwheel=e=>{e.preventDefault();zoom=Math.max(0.5,Math.min(2.5,zoom*(e.deltaY<0?1.08:0.92)));};
+
+/* ---------- list + details ---------- */
+function select(s){
+ cur=s; replayT0=null;
+ const f=s.features;
+ $("title").textContent=`#${s.id}  ${s.label}`;
+ $("feat").innerHTML=[["Total spin",f.spin_deg+"°"],["Circle radius",f.radius_cm==null?"n/a":f.radius_cm+" cm"],
+  ["Peak spin speed",f.peak_gyro+" °/s"],["Peak accel",f.peak_g+" g"],["Duration",f.duration_ms+" ms"]]
+  .map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join("");
+ document.querySelectorAll(".row").forEach(r=>r.classList.toggle("sel",+r.dataset.id===s.id));
+}
+function renderList(){
+ $("list").innerHTML=swings.slice().reverse().map(s=>{
+  const f=s.features, opts=LABELS.map(l=>`<option${l===s.label?" selected":""}>${l}</option>`).join("");
+  return `<div class="row${cur&&cur.id===s.id?" sel":""}" data-id="${s.id}">
+   <canvas width="90" height="70" data-id="${s.id}"></canvas>
+   <div style="flex:1"><span class="n">#${s.id}</span> <select data-id="${s.id}">${opts}</select>
+   <small>spin ${f.spin_deg}° · r ${f.radius_cm==null?"n/a":f.radius_cm+" cm"} · ${f.peak_g} g</small></div>
+   <button data-del="${s.id}">✕</button></div>`;}).join("")||`<div class="row">No swings yet</div>`;
+ const k=+$("axis").value;
+ document.querySelectorAll("#list canvas").forEach(c=>{
+  const s=swings.find(z=>z.id===+c.dataset.id); if(!s)return;
+  const {P,S}=pathOf(s,k); draw3D(c,P,S,P.length-1,0.6,0.5,1,true);});
+ $("msg").dataset.n=swings.length;
+}
+$("list").onclick=e=>{
+ const del=e.target.closest("button[data-del]");
+ if(del){const id=+del.dataset.del; swings=swings.filter(s=>s.id!==id); if(cur&&cur.id===id)cur=null; persist(); renderList(); return;}
+ if(e.target.tagName==="SELECT")return;
+ const row=e.target.closest(".row"); if(!row||!row.dataset.id)return;
+ const s=swings.find(z=>z.id===+row.dataset.id); if(s)select(s);
+};
+$("list").onchange=e=>{const s=swings.find(z=>z.id===+e.target.dataset.id); if(s&&e.target.tagName==="SELECT"){s.label=e.target.value; persist(); if(cur===s)select(s);}};
+$("axis").onchange=()=>renderList();
+$("replay").onclick=()=>{if(cur)replayT0=performance.now();};
+
+/* ---------- live data + swing detection ---------- */
+function beep(f,ms){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=0.1;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+ms/1000);}catch(e){}}
+function connect(){
+ const ws=new WebSocket(WS_URL);
+ ws.onopen=()=>{$("st").textContent="Connected";$("st").className="ok";};
+ ws.onclose=()=>{$("st").textContent="Disconnected, retrying...";$("st").className="bad";inSwing=false;swing=[];ring=[];setTimeout(connect,1000);};
+ ws.onerror=()=>ws.close();
+ ws.onmessage=e=>{const p=e.data.split(",").map(Number); if(p.length<7||p.some(isNaN))return;
+  sample({t:performance.now(),ax:p[0],ay:p[1],az:p[2],gx:p[3],gy:p[4],gz:p[5]});};
+}
+function sample(s){
+ const mag=Math.hypot(s.gx,s.gy,s.gz); $("liveb").style.width=Math.min(mag/20,100)+"%";
+ ring.push(s); while(ring.length&&s.t-ring[0].t>1000)ring.shift();
+ if(mode!=="recording")return;
+ if(!inSwing){ if(mag>START){inSwing=true;calm=null;swing=ring.filter(r=>s.t-r.t<=PRE);} }
+ else{
+  swing.push(s);
+  if(mag<END){ if(calm===null)calm=s.t; if(s.t-calm>=HOLD)finish(); } else calm=null;
+  if(swing.length>400)finish();
+ }
+}
+function finish(){
+ inSwing=false; const t0=swing[0].t;
+ const data=swing.map(s=>({t:Math.round(s.t-t0),ax:s.ax,ay:s.ay,az:s.az,gx:s.gx,gy:s.gy,gz:s.gz})); swing=[];
+ if(data[data.length-1].t<MINMS){ignored++;return;}
+ const sw={id:nextId++,label:$("label").value,data}; prep(sw);
+ if(sw.features.peak_gyro<MINPEAK){ignored++;nextId--;return;}
+ swings.push(sw); sessionN++; persist(); beep(1200,80); renderList(); select(sw);
+ $("msg").textContent=`Saved #${sw.id} (${sw.label}). This session: ${sessionN}, ignored bumps: ${ignored}.`;
+}
+
+/* ---------- start / stop ---------- */
+function setBtn(){$("start").disabled=mode!=="idle";$("stop").disabled=mode==="idle";}
+function begin(){mode="recording";ring=[];inSwing=false;swing=[];beep(880,300);
+ $("msg").textContent="RECORDING. Pause about 1 s between shots. Press STOP when done.";setBtn();}
+$("start").onclick=()=>{
+ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+ sessionN=0;ignored=0; const secs=+$("delay").value;
+ if(secs>0){mode="countdown";endAt=performance.now()+secs*1000;setBtn();
+  cdTimer=setInterval(()=>{const left=Math.ceil((endAt-performance.now())/1000);
+   if(left<=0){clearInterval(cdTimer);begin();}else $("msg").textContent=`Starting in ${left} s, get to your spot with the bat still...`;},200);}
+ else begin();
+};
+$("stop").onclick=()=>{clearInterval(cdTimer);mode="idle";inSwing=false;swing=[];beep(440,300);setBtn();
+ $("msg").textContent=`Stopped. ${sessionN} swings captured. Click them in the list, then Download JSON.`;};
+
+/* ---------- files ---------- */
+$("load").onclick=()=>$("file").click();
+$("file").onchange=e=>{const f=e.target.files[0]; if(!f)return;
+ f.text().then(t=>{try{
+  const a=JSON.parse(t); let added=0;
+  a.forEach(s=>{ if(!s.data||!s.data.length)return;
+   if(swings.some(z=>z.id===s.id&&z.data.length===s.data.length))return;
+   if(swings.some(z=>z.id===s.id))s.id=nextId++;
+   prep(s); swings.push(s); added++;});
+  nextId=swings.reduce((m,s)=>Math.max(m,s.id),0)+1;
+  persist(); renderList(); if(!cur&&swings.length)select(swings[0]);
+  $("msg").textContent=`Loaded ${added} swings.`;
+ }catch(err){$("msg").textContent="That file isn't a valid swings JSON.";}});
+ e.target.value="";};
+$("dl").onclick=()=>{const b=new Blob([JSON.stringify(swings,(k,v)=>k==="_c"?undefined:v)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="swings.json";a.click();};
+$("clr").onclick=()=>{if(confirm("Delete ALL saved swings?")){swings=[];cur=null;persist();renderList();$("title").textContent="No swing selected";$("feat").innerHTML="";}};
+
+renderList(); setBtn(); connect(); frame();
+if(swings.length)select(swings[swings.length-1]);
+</script></body></html>
